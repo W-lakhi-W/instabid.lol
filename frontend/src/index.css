@@ -1,0 +1,195 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+@import "./ui/styles/ui.css";
+
+:root {
+  --font-sans: "Inter", sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+
+  --color-primary: #2a9d8f;
+  --color-primary-content: #ffffff;
+  --color-primary-hover: #238a7d;
+
+  --color-secondary: #264653;
+  --color-secondary-content: #ffffff;
+  --color-secondary-hover: #1f3741;
+
+  --color-btn-primary: #2a9d8f;
+  --color-btn-primary-hover: #238a7d;
+
+  --color-btn-secondary: #ffffff;
+  --color-btn-secondary-hover: #f8f9f7;
+
+  --color-background: #f8f9f7;
+  --color-surface: #ffffff;
+
+  --color-text: #264653;
+  --color-text-secondary: #47636d;
+  --color-text-muted: #6f858b;
+
+  --color-border: #dce5e2;
+
+  --color-success: #2a9d8f;
+  --color-warning: #e9c46a;
+  --color-danger: #e76f51;
+
+  --navbar-bg: var(--color-primary);
+  --navbar-text: var(--color-primary-content);
+
+  --card-tone-dark-border: rgba(42, 157, 143, 0.18);
+  --card-tone-dark-start: rgba(118, 216, 196, 0.56);
+  --card-tone-dark-end: rgba(243, 255, 249, 0.98);
+  --card-tone-soft-start: rgba(42, 157, 143, 0.2);
+  --card-tone-soft-end: rgba(42, 157, 143, 0.08);
+  --card-tone-muted-start: rgba(42, 157, 143, 0.1);
+  --card-tone-muted-end: rgba(255, 255, 255, 0.96);
+  --card-tone-light-start: rgba(42, 157, 143, 0.06);
+  --card-tone-light-end: var(--color-surface);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+[data-theme="dark"] {
+  --color-primary: #65c8ba;
+  --color-primary-content: #10201f;
+  --color-primary-hover: #8bddd2;
+
+  --color-secondary: #b8d0ce;
+  --color-secondary-content: #12201f;
+  --color-secondary-hover: #d2e2e0;
+
+  --color-btn-primary: #65c8ba;
+  --color-btn-primary-hover: #8bddd2;
+
+  --color-btn-secondary: #26383a;
+  --color-btn-secondary-hover: #30484a;
+
+  --color-background: #152022;
+  --color-surface: #213033;
+
+  --color-text: #edf7f5;
+  --color-text-secondary: #b5cbc8;
+  --color-text-muted: #8da6a3;
+
+  --color-border: #3c5557;
+
+  --color-success: #65c8ba;
+  --color-warning: #e9c46a;
+  --color-danger: #f08b72;
+
+  --navbar-bg: var(--color-primary);
+  --navbar-text: var(--color-primary-content);
+
+  --card-tone-dark-border: #477d77;
+  --card-tone-dark-start: #315c57;
+  --card-tone-dark-end: #243b3d;
+  --card-tone-soft-start: #2c5551;
+  --card-tone-soft-end: #223638;
+  --card-tone-muted-start: #294744;
+  --card-tone-muted-end: #213033;
+  --card-tone-light-start: #253b3d;
+  --card-tone-light-end: var(--color-surface);
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.btn-primary {
+  background-color: var(--color-btn-primary);
+  color: var(--color-primary-content);
+  border: 1px solid var(--color-btn-primary);
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+
+.btn-secondary {
+  background-color: var(--color-btn-secondary);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+
+body {
+  font-family: var(--font-sans);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+a[href],
+button,
+input,
+select,
+textarea {
+  transition-duration: 180ms;
+  transition-timing-function: ease;
+}
+
+a[href],
+button {
+  transition-property:
+    color, background-color, border-color, box-shadow, opacity, transform;
+}
+
+input,
+select,
+textarea {
+  transition-property: color, background-color, border-color, box-shadow;
+}
+
+.page-transition {
+  animation: page-enter 280ms ease-out both;
+}
+
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition-property:
+    background-color, color, border-color, box-shadow, fill, stroke;
+  transition-duration: 280ms !important;
+  transition-timing-function: ease;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

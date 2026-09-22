@@ -1,0 +1,237 @@
+.daily-page {
+  min-height: calc(100vh - 5rem);
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.daily-page h2,
+.daily-page h3,
+.daily-page p,
+.daily-page span,
+.daily-page strong,
+.daily-page button {
+  color: inherit;
+}
+
+.daily-loading,
+.daily-empty {
+  color: var(--color-text-muted);
+}
+
+.daily-section {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  background: var(--color-surface);
+  padding: 20px;
+  animation: daily-section-in 500ms ease-out both;
+}
+
+.daily-section h2 {
+  color: var(--color-text);
+}
+
+.daily-date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 2px 0 18px;
+}
+
+.daily-date-row h2 {
+  color: var(--color-text);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.daily-date-row span {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.daily-accounts {
+  display: grid;
+  gap: 16px;
+}
+
+.daily-account {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  min-height: 104px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: var(--ui-primary-soft);
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    transform 180ms ease;
+}
+
+.daily-account:hover {
+  background: var(--color-btn-secondary-hover);
+  transform: translateY(-1px);
+}
+
+.daily-rank {
+  width: 38px;
+  flex: 0 0 38px;
+  color: var(--color-danger);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.daily-avatar {
+  display: flex;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.daily-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.daily-account-copy {
+  min-width: 0;
+  flex: 1;
+  color: var(--color-text);
+}
+
+.daily-account-copy h3 {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-account-copy p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 3px;
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.daily-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+}
+
+.daily-meta span {
+  color: var(--color-text-muted);
+}
+
+.daily-meta strong {
+  color: var(--color-text);
+}
+
+.daily-amount {
+  align-self: flex-start;
+  color: var(--color-danger);
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.daily-show-all {
+  width: 100%;
+  margin-top: 16px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.daily-show-all:hover {
+  border-color: var(--color-primary);
+  background: var(--ui-primary-soft);
+}
+
+.daily-load-more {
+  border: 1px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.daily-load-more:hover {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+@media (max-width: 640px) {
+  .daily-section {
+    padding: 14px;
+    border-radius: 20px;
+  }
+
+  .daily-account {
+    gap: 10px;
+    min-height: 88px;
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  .daily-rank {
+    width: 24px;
+    flex-basis: 24px;
+    font-size: 0.85rem;
+  }
+
+  .daily-avatar {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+    border-radius: 14px;
+    font-size: 0.85rem;
+  }
+
+  .daily-account-copy p {
+    font-size: 0.76rem;
+  }
+
+  .daily-amount {
+    font-size: 0.9rem;
+  }
+}
+
+@keyframes daily-section-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

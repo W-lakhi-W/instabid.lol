@@ -1,0 +1,59 @@
+:root {
+  --ui-primary: var(--color-primary);
+  --ui-primary-hover: var(--color-primary-hover);
+  --ui-primary-soft: rgba(42, 157, 143, 0.1);
+  --ui-secondary: var(--color-secondary);
+  --ui-secondary-hover: var(--color-secondary-hover);
+  --ui-background: var(--color-background);
+  --ui-surface: var(--color-surface);
+  --ui-text: var(--color-text);
+  --ui-text-secondary: var(--color-text-secondary);
+  --ui-text-muted: var(--color-text-muted);
+  --ui-border: var(--color-border);
+  --ui-success: var(--color-success);
+  --ui-warning: var(--color-warning);
+  --ui-danger: var(--color-danger);
+  --ui-focus: rgba(42, 157, 143, 0.25);
+}
+
+@layer base {
+  :root {
+    color: var(--ui-text);
+    background-color: var(--ui-background);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    color: var(--ui-text);
+    background-color: var(--ui-background);
+  }
+
+  button,
+  a[href],
+  summary,
+  [role="button"],
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer utilities {
+  .ui-focus-ring:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--ui-focus),
+      0 0 0 4px var(--ui-surface);
+  }
+}
