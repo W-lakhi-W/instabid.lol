@@ -40,9 +40,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-chntcf%%vf7!_z@benrcqt=imosrr=@dktz+)%n5l*$wn@#3w7'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver", "instabid-lol-grdx.vercel.app"]
 
 
 # Application definition
@@ -72,10 +72,12 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'myapp.urls'
 
-CORS_ALLOW_ALL_ORIGINS = True
+
+CORS_ALLOW_ALL_ORIGINS = False
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
+    "https://instabidlol.vercel.app",
 ]
 
 TEMPLATES = [
