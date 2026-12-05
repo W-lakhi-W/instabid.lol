@@ -86,6 +86,15 @@ class InstagramScraper:
                 wait_until="domcontentloaded",
                 timeout=15_000,
             )
+            #test code output
+            print("*******************************")
+            print("*******************************")
+            print("Requested URL:", profile_url)
+            print("Final URL:", page.url)
+            print("Page title:", await page.title())
+            print("*******************************")
+            print("*******************************")
+
             if not response:
                 raise RuntimeError("Instagram did not return a profile page.")
             if response.status == 404:
