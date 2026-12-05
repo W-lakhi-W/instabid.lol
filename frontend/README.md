@@ -34,6 +34,13 @@ secrets in a `VITE_` variable. Keep Razorpay secret credentials server-side.
 | --- | --- | --- |
 | `VITE_API_URL` | Frontend | Backend API base URL; local default is `http://localhost:8000/api` |
 | `VITE_RAZORPAY_KEY_ID` | Frontend | Public Razorpay key ID used to initialize checkout |
+| `DJANGO_DEBUG` | Backend | Set to `False` in production |
+| `DJANGO_SECRET_KEY` | Backend | Private Django signing key |
+| `DJANGO_ALLOWED_HOSTS` | Backend | Comma-separated backend hostnames, without URL schemes |
+| `CORS_ALLOWED_ORIGINS` | Backend | Comma-separated frontend origins, including `https://` |
+| `CSRF_TRUSTED_ORIGINS` | Backend | Optional comma-separated trusted origins |
+| `MAIL_BACKEND` | Backend | Optional mail backend; production defaults to SMTP |
+| `DATABASE_URL` | Backend | Persistent PostgreSQL connection URL |
 | `RAZORPAY_KEY_ID` | Backend | Razorpay key ID for server-side API requests |
 | `RAZORPAY_KEY_SECRET` | Backend | Server-side Razorpay secret |
 | `RAZORPAY_WEBHOOK_SECRET` | Backend | Razorpay webhook secret |
@@ -109,12 +116,48 @@ Run backend tests from the `myapp` directory:
 python manage.py test
 ```
 
-## Before deploying
+## Deploying
 
-The checked-in Django settings are intended for local development: they use a
-development-only hard-coded `SECRET_KEY` and enable `DEBUG`. Before deploying,
-update the settings to load a private `SECRET_KEY` from your hosting provider's
-secret manager, set `DEBUG` to `False`, configure `ALLOWED_HOSTS`, restrict CORS
-origins, use production database and Redis services, and provide live payment
-credentials through the secret manager. Never expose Razorpay secret keys in
-frontend variables.
+### Frontend on Vercel
+
+1. Import the GitHub repository into Vercel and set **Root Directory** to
+   `frontend`.
+2. Select the Vite preset. Use `npm run build` as the build command and `dist`
+   as the output directory.
+3. Add `VITE_API_URL` with the deployed backend URL ending in `/api`, and
+   `VITE_RAZORPAY_KEY_ID` with the public Razorpay key ID. Set them for
+   Production and Preview as appropriate.
+4. The included `frontend/vercel.json` rewrites SPA routes to `index.html`, so
+   pages such as `/categories` work when opened directly.
+
+Vite embeds `VITE_` variables in browser code. Do not put secret keys in them.
+Environment changes take effect after a new deployment.
+
+### Django API and worker
+
+Run the backend on a host that supports persistent PostgreSQL and Redis
+services, plus a separate long-running Celery worker. The `myapp/Procfile`
+defines `web` and `worker` processes. Configure the environment variables in
+the table above on that host. `DJANGO_ALLOWED_HOSTS` should contain the API
+hostname; `CORS_ALLOWED_ORIGINS` should contain the Vercel site origin, such as
+`https://your-site.vercel.app`.
+
+Install dependencies from `myapp/requirements.txt`, install Playwright's
+Chromium browser using `python -m playwright install chromium` (plus any system
+libraries required by the host), and run these once per deployment/database as
+appropriate:
+
+```sh
+python manage.py migrate
+python manage.py collectstatic --noinput
+```
+
+For a new database, load the category fixture once with
+`python manage.py loaddata categories`. Do not repeatedly load it into a
+production database that already contains category data.
+
+Production settings reject missing secret key, allowed hosts, CORS origins,
+Redis, or persistent database configuration when `DJANGO_DEBUG=False`. Use a
+unique private `DJANGO_SECRET_KEY`, disable debug, and use Razorpay live keys
+only when ready. Never expose backend secrets to the frontend or commit them to
+GitHub.
