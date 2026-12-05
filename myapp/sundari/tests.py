@@ -328,6 +328,39 @@ class InstagramScraperTests(TestCase):
             InstagramScraper._parse_profile(
                 username="testuser",
                 url="https://www.instagram.com/testuser/",
-                data={"title": None, "description": None, "image": None},
+                data={
+                    "title": None,
+                    "document_title": "Instagram",
+                    "description": None,
+                    "image": None,
+                },
                 html="",
+            )
+
+    def test_extracts_profile_name_from_matching_embedded_html_data(self):
+        profile = InstagramScraper._parse_profile(
+            username="testuser",
+            url="https://www.instagram.com/testuser/",
+            data={
+                "title": None,
+                "document_title": "Instagram",
+                "description": None,
+                "image": None,
+            },
+            html='{"username":"testuser","full_name":"Test User",'
+            '"follower_count":1200,"following_count":300,'
+            '"all_media_count":45,"is_verified":true}',
+        )
+
+        self.assertEqual(profile["name"], "Test User")
+        self.assertEqual(profile["followers"], "1200")
+        self.assertTrue(profile["verified"])
+
+    def test_does_not_use_name_from_an_unrelated_profile(self):
+        with self.assertRaisesRegex(RuntimeError, "did not provide profile metadata"):
+            InstagramScraper._parse_profile(
+                username="testuser",
+                url="https://www.instagram.com/testuser/",
+                data={"title": None, "document_title": "Instagram"},
+                html='{"username":"otheruser","full_name":"Other User"}',
             )

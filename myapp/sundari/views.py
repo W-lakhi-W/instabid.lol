@@ -98,9 +98,11 @@ class InstagramScraper:
                         const title = document.querySelector(
                             'meta[property="og:title"]'
                         )?.content;
-                        return Boolean(title?.trim());
+                        const html = document.documentElement?.innerHTML ?? "";
+                        return Boolean(title?.trim() || html.includes('"full_name"'));
                     }""",
                     timeout=8_000,
+                    polling=250,
                 )
             except PlaywrightTimeoutError:
                 pass
@@ -118,6 +120,7 @@ class InstagramScraper:
                         title: getMeta("og:title"),
                         description: getMeta("og:description"),
                         image: getMeta("og:image"),
+                        document_title: document.title,
                     };
                 }
                 """
@@ -133,7 +136,7 @@ class InstagramScraper:
 
     @staticmethod
     def _parse_profile(username, url, data, html):
-        title = data.get("title")
+        title = data.get("title") or data.get("document_title")
         description = data.get("description")
         name = None
         extracted_username = username
@@ -181,7 +184,10 @@ class InstagramScraper:
             except json.JSONDecodeError:
                 pass
 
-        if not title or not name:
+        if not name:
+            name = InstagramScraper._profile_name_from_html(username, html)
+
+        if not name:
             raise RuntimeError(
                 "Instagram did not provide profile metadata; the page may be "
                 "restricted or require sign-in."
@@ -198,6 +204,30 @@ class InstagramScraper:
             "image": data.get("image"),
             "profile_url": url,
         }
+
+    @staticmethod
+    def _profile_name_from_html(username, html):
+        username_pattern = re.compile(
+            rf'"username"\s*:\s*"{re.escape(username)}"',
+            re.IGNORECASE,
+        )
+        full_name_pattern = re.compile(
+            r'"full_name"\s*:\s*"((?:\\.|[^"\\])*)"'
+        )
+
+        for username_match in username_pattern.finditer(html):
+            context_start = max(0, username_match.start() - 2_048)
+            context_end = min(len(html), username_match.end() + 2_048)
+            full_name_match = full_name_pattern.search(
+                html[context_start:context_end]
+            )
+            if full_name_match:
+                try:
+                    return json.loads(f'"{full_name_match.group(1)}"')
+                except json.JSONDecodeError:
+                    continue
+
+        return None
 
 
 async def get_instagram_user_data(username):
