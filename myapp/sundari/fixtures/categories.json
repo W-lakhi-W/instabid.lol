@@ -1,0 +1,86 @@
+[
+  {
+    "model": "sundari.category",
+    "pk": 1,
+    "fields": {
+      "relation": "Personal"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 2,
+    "fields": {
+      "relation": "Business"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 3,
+    "fields": {
+      "relation": "Enterprise"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 4,
+    "fields": {
+      "relation": "Education"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 5,
+    "fields": {
+      "relation": "Fashion & Beauty"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 6,
+    "fields": {
+      "relation": "Food & Beverage"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 7,
+    "fields": {
+      "relation": "Health & Wellness"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 8,
+    "fields": {
+      "relation": "Home & Garden"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 9,
+    "fields": {
+      "relation": "Sports & Fitness"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 10,
+    "fields": {
+      "relation": "Technology"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 11,
+    "fields": {
+      "relation": "Travel & Tourism"
+    }
+  },
+  {
+    "model": "sundari.category",
+    "pk": 12,
+    "fields": {
+      "relation": "Other"
+    }
+  }
+]

@@ -115,7 +115,7 @@ export default function Payment({
       const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID;
       if (!window.Razorpay || !razorpayKey) {
         toast.error(
-          "Razorpay is not configured. Please add VITE_RAZORPAY_KEY_ID in the frontend .env file.",
+          "Razorpay is not configured. Please add VITE_RAZORPAY_KEY_ID to the project root .env file.",
         );
         return;
       }
@@ -264,7 +264,14 @@ export default function Payment({
             }
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            leftIcon={<FolderOpen size={16} />}
+            leftIcon={
+              !category ? (
+                <FolderOpen
+                  size={16}
+                  className="text-[var(--ui-primary)]"
+                />
+              ) : undefined
+            }
             required
             disabled={isLoadingCategories || categoryOptions.length === 0}
             className="min-w-0"
