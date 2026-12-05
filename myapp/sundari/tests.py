@@ -15,6 +15,14 @@ class PaymentFlowTests(TestCase):
         self.client = APIClient()
         self.category = Category.objects.create(relation="Premium")
 
+    def test_scraped_profile_image_url_can_exceed_500_characters(self):
+        image_url = "https://cdn.instagram.com/profile?" + "token=" + ("a" * 520)
+        sundari = Sundari(instagram_handle="testuser", category=self.category)
+
+        cleaned_image_url = Sundari._meta.get_field("image").clean(image_url, sundari)
+
+        self.assertEqual(cleaned_image_url, image_url)
+
     @patch("sundari.views.razorpay.Client")
     @patch.dict(os.environ, {"RAZORPAY_KEY_ID": "test_key_id", "RAZORPAY_KEY_SECRET": "test_key_secret"}, clear=False)
     def test_creates_razorpay_order_and_stores_payment_details(self, mock_client_class):

@@ -13,7 +13,7 @@ class Sundari(models.Model):
     id = models.AutoField(primary_key=True)
     instagram_handle = models.CharField(max_length=100)
     category = models.ForeignKey(Category, on_delete=models.CASCADE)
-    image = models.URLField(max_length=500, blank=True, default="")
+    image = models.URLField(max_length=2048, blank=True, default="")
     followers = models.CharField(max_length=50, null=True, blank=True)
     following = models.CharField(max_length=50, null=True, blank=True)
     posts = models.CharField(max_length=50, null=True, blank=True)
