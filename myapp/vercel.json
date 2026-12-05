@@ -4,6 +4,11 @@
     "celery-worker": {
       "root": ".",
       "entrypoint": "Dockerfile",
+      "command": [
+        "sh",
+        "-c",
+        "python manage.py migrate --noinput && python manage.py shell -c 'from django.core.management import call_command; from sundari.models import Category; Category.objects.exists() or call_command(\"loaddata\", \"categories\")' && exec celery -A myapp worker --loglevel=info --concurrency=1"
+      ],
       "instances": {
         "iad1": 1
       }

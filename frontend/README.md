@@ -174,7 +174,9 @@ including the same `REDIS_URL` and `DATABASE_URL` used by the API, and set
 requirements: `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and
 `CORS_ALLOWED_ORIGINS`. The daemon is configured for one instance in Vercel's
 `iad1` region; change that region in `myapp/vercel.json` to suit your
-deployment. The Docker image installs Playwright Chromium for the profile
+deployment. Before starting Celery, the daemon applies pending Django
+migrations and loads the categories fixture only when the database has no
+categories. The Docker image installs Playwright Chromium for the profile
 scraping task.
 
 The `myapp/Procfile` remains useful on hosts that support Procfile-based
