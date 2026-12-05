@@ -173,7 +173,7 @@ including the same `REDIS_URL` and `DATABASE_URL` used by the API, and set
 `DJANGO_DEBUG=False`. The worker project also needs the Django settings
 requirements: `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and
 `CORS_ALLOWED_ORIGINS`. The daemon is configured for one instance in Vercel's
-Mumbai region (`bom1`); change that region in `myapp/vercel.json` to suit your
+`iad1` region; change that region in `myapp/vercel.json` to suit your
 deployment. The Docker image installs Playwright Chromium for the profile
 scraping task.
 
