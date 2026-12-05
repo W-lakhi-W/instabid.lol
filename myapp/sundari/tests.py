@@ -330,6 +330,9 @@ class InstagramScraperTests(TestCase):
         self.assertEqual(profile["username"], "testuser")
         self.assertEqual(profile["name"], "Test User")
         page.wait_for_function.assert_awaited_once()
+        wait_args = page.wait_for_function.await_args
+        self.assertEqual(wait_args.kwargs["arg"], "testuser")
+        self.assertEqual(wait_args.kwargs["timeout"], 8_000)
 
     def test_missing_page_metadata_is_not_reported_as_missing_account(self):
         with self.assertRaisesRegex(RuntimeError, "did not provide profile metadata"):

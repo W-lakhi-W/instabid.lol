@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import re
 from decimal import Decimal
 from typing import Optional
@@ -34,6 +35,8 @@ from .serializer import (
     PaymentCreateSerializer,
     SundariSerializer,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class InstagramScraper:
@@ -94,13 +97,35 @@ class InstagramScraper:
 
             try:
                 await page.wait_for_function(
-                    """() => {
+                    """(username) => {
                         const title = document.querySelector(
                             'meta[property="og:title"]'
                         )?.content;
                         const html = document.documentElement?.innerHTML ?? "";
-                        return Boolean(title?.trim() || html.includes('"full_name"'));
+                        if (title?.toLowerCase().includes(`@${username.toLowerCase()}`)) {
+                            return true;
+                        }
+
+                        const escapedUsername = username.replace(
+                            /[.*+?^${}()|[\\]\\\\]/g,
+                            "\\\\$&"
+                        );
+                        const userMatch = new RegExp(
+                            `"username"\\\\s*:\\\\s*"${escapedUsername}"`,
+                            "i"
+                        ).exec(html);
+                        if (!userMatch) {
+                            return false;
+                        }
+
+                        const start = Math.max(0, userMatch.index - 2048);
+                        const end = Math.min(
+                            html.length,
+                            userMatch.index + userMatch[0].length + 2048
+                        );
+                        return /"full_name"\\s*:/.test(html.slice(start, end));
                     }""",
+                    arg=clean_username,
                     timeout=8_000,
                     polling=250,
                 )
@@ -125,12 +150,30 @@ class InstagramScraper:
                 }
                 """
             )
-            return self._parse_profile(
-                username=clean_username,
-                url=profile_url,
-                data=data,
-                html=await page.content(),
-            )
+            html = await page.content()
+            try:
+                return self._parse_profile(
+                    username=clean_username,
+                    url=profile_url,
+                    data=data,
+                    html=html,
+                )
+            except RuntimeError:
+                target_username = re.compile(
+                    rf'"username"\s*:\s*"{re.escape(clean_username)}"',
+                    re.IGNORECASE,
+                )
+                logger.warning(
+                    "Instagram page lacked target profile metadata "
+                    "(status=%s, page_title=%r, login_url=%s, "
+                    "target_username_found=%s, has_full_name=%s)",
+                    response.status,
+                    data.get("document_title"),
+                    "/accounts/login" in page.url,
+                    bool(target_username.search(html)),
+                    '"full_name"' in html,
+                )
+                raise
         finally:
             await context.close()
 
