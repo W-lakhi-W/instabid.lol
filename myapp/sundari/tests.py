@@ -1,11 +1,13 @@
-from unittest.mock import patch
-
+import asyncio
 import os
 from decimal import Decimal
+from unittest.mock import AsyncMock, Mock, patch
+
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 from .models import Category, Payment, Sundari
+from .views import InstagramScraper
 
 
 class PaymentFlowTests(TestCase):
@@ -289,3 +291,43 @@ class PaymentFlowTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data["error"], "instagram_handle is required.")
+
+
+class InstagramScraperTests(TestCase):
+    def test_scrape_waits_for_profile_metadata(self):
+        page = Mock()
+        page.route = AsyncMock()
+        page.goto = AsyncMock(return_value=Mock(status=200))
+        page.wait_for_function = AsyncMock()
+        page.evaluate = AsyncMock(
+            return_value={
+                "title": "Test User (@testuser) - Instagram photos and videos",
+                "description": "1,200 followers, 300 following, 45 posts",
+                "image": "https://example.com/profile.jpg",
+            }
+        )
+        page.content = AsyncMock(return_value="")
+
+        context = Mock()
+        context.new_page = AsyncMock(return_value=page)
+        context.close = AsyncMock()
+        browser = Mock()
+        browser.new_context = AsyncMock(return_value=context)
+
+        scraper = InstagramScraper()
+        scraper.browser = browser
+
+        profile = asyncio.run(scraper.scrape("testuser"))
+
+        self.assertEqual(profile["username"], "testuser")
+        self.assertEqual(profile["name"], "Test User")
+        page.wait_for_function.assert_awaited_once()
+
+    def test_missing_page_metadata_is_not_reported_as_missing_account(self):
+        with self.assertRaisesRegex(RuntimeError, "did not provide profile metadata"):
+            InstagramScraper._parse_profile(
+                username="testuser",
+                url="https://www.instagram.com/testuser/",
+                data={"title": None, "description": None, "image": None},
+                html="",
+            )

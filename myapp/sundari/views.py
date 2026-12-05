@@ -18,7 +18,11 @@ from django.db.models import (
 from django.db.models.functions import RowNumber
 from django.utils import timezone
 from celery.result import AsyncResult
-from playwright.async_api import Browser, async_playwright
+from playwright.async_api import (
+    Browser,
+    TimeoutError as PlaywrightTimeoutError,
+    async_playwright,
+)
 import razorpay
 from rest_framework import status
 from rest_framework.response import Response
@@ -79,8 +83,27 @@ class InstagramScraper:
                 wait_until="domcontentloaded",
                 timeout=15_000,
             )
-            if not response or response.status >= 400:
+            if not response:
+                raise RuntimeError("Instagram did not return a profile page.")
+            if response.status == 404:
                 raise ValueError("Instagram account not found.")
+            if response.status >= 400:
+                raise RuntimeError(
+                    f"Instagram rejected the profile request (HTTP {response.status})."
+                )
+
+            try:
+                await page.wait_for_function(
+                    """() => {
+                        const title = document.querySelector(
+                            'meta[property="og:title"]'
+                        )?.content;
+                        return Boolean(title?.trim());
+                    }""",
+                    timeout=8_000,
+                )
+            except PlaywrightTimeoutError:
+                pass
 
             data = await page.evaluate(
                 """
@@ -159,7 +182,10 @@ class InstagramScraper:
                 pass
 
         if not title or not name:
-            raise ValueError("Instagram account not found.")
+            raise RuntimeError(
+                "Instagram did not provide profile metadata; the page may be "
+                "restricted or require sign-in."
+            )
 
         return {
             "username": extracted_username,
