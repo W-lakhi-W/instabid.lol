@@ -133,14 +133,12 @@ python manage.py test
 Vite embeds `VITE_` variables in browser code. Do not put secret keys in them.
 Environment changes take effect after a new deployment.
 
-### Django API and worker
+### Django API
 
-Run the backend on a host that supports persistent PostgreSQL and Redis
-services, plus a separate long-running Celery worker. The `myapp/Procfile`
-defines `web` and `worker` processes. Configure the environment variables in
-the table above on that host. `DJANGO_ALLOWED_HOSTS` should contain the API
-hostname; `CORS_ALLOWED_ORIGINS` should contain the Vercel site origin, such as
-`https://your-site.vercel.app`.
+Run the API on a host that supports persistent PostgreSQL. Configure the
+environment variables in the table above on that host. `DJANGO_ALLOWED_HOSTS`
+should contain the API hostname; `CORS_ALLOWED_ORIGINS` should contain the
+Vercel site origin, such as `https://your-site.vercel.app`.
 
 Install dependencies from `myapp/requirements.txt`, install Playwright's
 Chromium browser using `python -m playwright install chromium` (plus any system
@@ -160,4 +158,24 @@ Production settings reject missing secret key, allowed hosts, CORS origins,
 Redis, or persistent database configuration when `DJANGO_DEBUG=False`. Use a
 unique private `DJANGO_SECRET_KEY`, disable debug, and use Razorpay live keys
 only when ready. Never expose backend secrets to the frontend or commit them to
-GitHub.
+GitHub. Use a separate Redis instance accessible to both the API and worker.
+
+### Celery worker on Vercel
+
+Vercel does not run the `worker` process from a Procfile. The
+`myapp/vercel.json` configuration deploys the Celery worker as a Vercel Daemon,
+packaged with `myapp/Dockerfile`. Create a separate Vercel project for the
+worker and set its **Root Directory** to `myapp`. The existing frontend project
+can keep its `frontend` root directory.
+
+Configure the worker project's environment variables from the table above,
+including the same `REDIS_URL` and `DATABASE_URL` used by the API, and set
+`DJANGO_DEBUG=False`. The worker project also needs the Django settings
+requirements: `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and
+`CORS_ALLOWED_ORIGINS`. The daemon is configured for one instance in Vercel's
+Mumbai region (`bom1`); change that region in `myapp/vercel.json` to suit your
+deployment. The Docker image installs Playwright Chromium for the profile
+scraping task.
+
+The `myapp/Procfile` remains useful on hosts that support Procfile-based
+processes; it is not used by Vercel.
