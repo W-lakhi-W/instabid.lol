@@ -1,9 +1,6 @@
-import asyncio
 import json
-import logging
-import re
 from decimal import Decimal
-from typing import Optional
+from urllib.parse import quote
 
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -19,12 +16,8 @@ from django.db.models import (
 from django.db.models.functions import RowNumber
 from django.utils import timezone
 from celery.result import AsyncResult
-from playwright.async_api import (
-    Browser,
-    TimeoutError as PlaywrightTimeoutError,
-    async_playwright,
-)
 import razorpay
+import requests
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -36,273 +29,81 @@ from .serializer import (
     SundariSerializer,
 )
 
-logger = logging.getLogger(__name__)
-
-
-class InstagramScraper:
+class InstagramGraphAPI:
     def __init__(self):
-        self.playwright = None
-        self.browser: Optional[Browser] = None
+        self.access_token = getattr(settings, "INSTAGRAM_ACCESS_TOKEN", "")
+        self.user_id = getattr(settings, "INSTAGRAM_USER_ID", "")
+        self.api_version = getattr(settings, "INSTAGRAM_API_VERSION", "v24.0")
+        self.api_base_url = getattr(
+            settings,
+            "INSTAGRAM_API_BASE_URL",
+            "https://graph.facebook.com",
+        ).rstrip("/")
 
-    async def start(self):
-        self.playwright = await async_playwright().start()
-        self.browser = await self.playwright.chromium.launch(
-            headless=True,
-            args=["--disable-dev-shm-usage", "--no-sandbox"],
-        )
-
-    async def close(self):
-        if self.browser:
-            await self.browser.close()
-        if self.playwright:
-            await self.playwright.stop()
-
-    async def scrape(self, username: str):
-        if not self.browser:
-            raise RuntimeError("Scraper is not started")
-
-        clean_username = username.strip().strip("/")
-        profile_url = f"https://www.instagram.com/{clean_username}/"
-        context = await self.browser.new_context(
-            user_agent=(
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/140.0.0.0 Safari/537.36"
-            ),
-            viewport={"width": 1280, "height": 720},
-        )
-        page = await context.new_page()
-
-        async def block_resources(route):
-            if route.request.resource_type in {"image", "media", "font", "stylesheet"}:
-                await route.abort()
-            else:
-                await route.continue_()
-
-        await page.route("**/*", block_resources)
-        try:
-            response = await page.goto(
-                profile_url,
-                wait_until="domcontentloaded",
-                timeout=15_000,
-            )
-            #test code output
-            print("*******************************")
-            print("*******************************")
-            print("Requested URL:", profile_url)
-            print("Final URL:", page.url)
-            print("Page title:", await page.title())
-            print("*******************************")
-            print("*******************************")
-
-            if not response:
-                raise RuntimeError("Instagram did not return a profile page.")
-            if response.status == 404:
-                raise ValueError("Instagram account not found.")
-            if response.status >= 400:
-                raise RuntimeError(
-                    f"Instagram rejected the profile request (HTTP {response.status})."
-                )
-
-            try:
-                await page.wait_for_function(
-                    """(username) => {
-                        const title = document.querySelector(
-                            'meta[property="og:title"]'
-                        )?.content;
-                        const html = document.documentElement?.innerHTML ?? "";
-                        if (title?.toLowerCase().includes(`@${username.toLowerCase()}`)) {
-                            return true;
-                        }
-
-                        const escapedUsername = username.replace(
-                            /[.*+?^${}()|[\\]\\\\]/g,
-                            "\\\\$&"
-                        );
-                        const userMatch = new RegExp(
-                            `"username"\\\\s*:\\\\s*"${escapedUsername}"`,
-                            "i"
-                        ).exec(html);
-                        if (!userMatch) {
-                            return false;
-                        }
-
-                        const start = Math.max(0, userMatch.index - 2048);
-                        const end = Math.min(
-                            html.length,
-                            userMatch.index + userMatch[0].length + 2048
-                        );
-                        return /"full_name"\\s*:/.test(html.slice(start, end));
-                    }""",
-                    arg=clean_username,
-                    timeout=8_000,
-                    polling=250,
-                )
-            except PlaywrightTimeoutError:
-                pass
-
-            data = await page.evaluate(
-                """
-                () => {
-                    const getMeta = (property) => {
-                        const element = document.querySelector(
-                            `meta[property="${property}"]`
-                        );
-                        return element?.content ?? null;
-                    };
-                    return {
-                        title: getMeta("og:title"),
-                        description: getMeta("og:description"),
-                        image: getMeta("og:image"),
-                        document_title: document.title,
-                    };
-                }
-                """
-            )
-            html = await page.content()
-            try:
-                return self._parse_profile(
-                    username=clean_username,
-                    url=profile_url,
-                    data=data,
-                    html=html,
-                )
-            except RuntimeError:
-                target_username = re.compile(
-                    rf'"username"\s*:\s*"{re.escape(clean_username)}"',
-                    re.IGNORECASE,
-                )
-                logger.warning(
-                    "Instagram page lacked target profile metadata "
-                    "(status=%s, page_title=%r, login_url=%s, "
-                    "target_username_found=%s, has_full_name=%s)",
-                    response.status,
-                    data.get("document_title"),
-                    "/accounts/login" in page.url,
-                    bool(target_username.search(html)),
-                    '"full_name"' in html,
-                )
-                raise
-        finally:
-            await context.close()
-
-    @staticmethod
-    def _parse_profile(username, url, data, html):
-        title = data.get("title") or data.get("document_title")
-        description = data.get("description")
-        name = None
-        extracted_username = username
-
-        if title:
-            match = re.search(r"^(.*?)\s*\(@([^)]+)\)", title)
-            if match:
-                name = match.group(1).strip()
-                extracted_username = match.group(2).strip()
-
-        stats = {"followers": None, "following": None, "posts": None}
-        if description:
-            value = r"[\d,.]+(?:[KMB])?"
-            for field, pattern in {
-                "followers": rf"({value})\s+followers\b",
-                "following": rf"({value})\s+following\b",
-                "posts": rf"({value})\s+posts\b",
-            }.items():
-                match = re.search(pattern, description, re.IGNORECASE)
-                if match:
-                    stats[field] = match.group(1)
-
-        def html_value(pattern):
-            match = re.search(pattern, html)
-            return match.group(1) if match else None
-
-        stats["followers"] = stats["followers"] or html_value(
-            r'"follower_count"\s*:\s*(\d+)'
-        )
-        stats["following"] = stats["following"] or html_value(
-            r'"following_count"\s*:\s*(\d+)'
-        )
-        stats["posts"] = stats["posts"] or html_value(
-            r'"all_media_count"\s*:\s*(\d+)'
-        )
-        verified_value = html_value(r'"is_verified"\s*:\s*(true|false)')
-        biography_value = html_value(
-            r'"biography"\s*:\s*"((?:\\.|[^"\\])*)"'
-        )
-
-        biography = None
-        if biography_value:
-            try:
-                biography = json.loads(f'"{biography_value}"')
-            except json.JSONDecodeError:
-                pass
-
-        if not name:
-            name = InstagramScraper._profile_name_from_html(username, html)
-
-        if not name:
+    def fetch_profile(self, username):
+        clean_username = username.strip().lstrip("@").rstrip("/")
+        if not clean_username:
+            raise ValueError("Instagram username is required.")
+        if not self.access_token or not self.user_id:
             raise RuntimeError(
-                "Instagram did not provide profile metadata; the page may be "
-                "restricted or require sign-in."
+                "Instagram API is not configured. Set INSTAGRAM_ACCESS_TOKEN "
+                "and INSTAGRAM_USER_ID."
             )
+
+        fields = (
+            "name,username,profile_picture_url,"
+            "followers_count,follows_count,media_count,biography"
+        )
+        url = (
+            f"{self.api_base_url}/{self.api_version}/"
+            f"{quote(str(self.user_id), safe='')}"
+            f"?fields=business_discovery.username({quote(clean_username, safe='')})"
+            f"{{{fields}}}"
+        )
+        try:
+            response = requests.get(
+                url,
+                params={"access_token": self.access_token},
+                timeout=15,
+            )
+        except requests.RequestException as exc:
+            raise RuntimeError("Could not reach the Instagram API.") from exc
+
+        if response.status_code >= 400:
+            try:
+                message = response.json().get("error", {}).get("message")
+            except (TypeError, ValueError, json.JSONDecodeError):
+                message = None
+            raise RuntimeError(message or "Instagram API request failed.")
+
+        try:
+            payload = response.json()
+        except (TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise RuntimeError("Instagram API returned an invalid response.") from exc
+
+        profile = payload.get("business_discovery")
+        if not isinstance(profile, dict):
+            raise ValueError("Instagram account not found.")
+
+        resolved_username = str(profile.get("username") or clean_username).strip()
+        if resolved_username.lower() != clean_username.lower():
+            raise ValueError("Instagram account not found.")
 
         return {
-            "username": extracted_username,
-            "name": name,
-            "followers": stats["followers"],
-            "following": stats["following"],
-            "posts": stats["posts"],
-            "verified": verified_value == "true" if verified_value else None,
-            "bio": biography,
-            "image": data.get("image"),
-            "profile_url": url,
+            "username": resolved_username,
+            "name": profile.get("name") or resolved_username,
+            "followers": profile.get("followers_count"),
+            "following": profile.get("follows_count"),
+            "posts": profile.get("media_count"),
+            "verified": bool(profile.get("is_verified", False)),
+            "bio": profile.get("biography") or "",
+            "image": profile.get("profile_picture_url"),
+            "profile_url": f"https://www.instagram.com/{resolved_username}/",
         }
 
-    @staticmethod
-    def _profile_name_from_html(username, html):
-        username_pattern = re.compile(
-            rf'"username"\s*:\s*"{re.escape(username)}"',
-            re.IGNORECASE,
-        )
-        full_name_pattern = re.compile(
-            r'"full_name"\s*:\s*"((?:\\.|[^"\\])*)"'
-        )
 
-        for username_match in username_pattern.finditer(html):
-            context_start = max(0, username_match.start() - 2_048)
-            context_end = min(len(html), username_match.end() + 2_048)
-            full_name_match = full_name_pattern.search(
-                html[context_start:context_end]
-            )
-            if full_name_match:
-                try:
-                    return json.loads(f'"{full_name_match.group(1)}"')
-                except json.JSONDecodeError:
-                    continue
-
-        return None
-
-
-async def get_instagram_user_data(username):
-    if not username or not username.strip():
-        raise ValueError("Instagram username is required.")
-
-    scraper = InstagramScraper()
-    await scraper.start()
-    try:
-        return await scraper.scrape(username)
-    finally:
-        await scraper.close()
-
-
-def run_instagram_user_scraper(username):
-    try:
-        return asyncio.run(get_instagram_user_data(username))
-    except RuntimeError:
-        loop = asyncio.new_event_loop()
-        try:
-            return loop.run_until_complete(get_instagram_user_data(username))
-        finally:
-            loop.close()
+def get_instagram_user_data(username):
+    return InstagramGraphAPI().fetch_profile(username)
 
 
 class CategoryListView(APIView):
@@ -672,9 +473,9 @@ class DailyRankingsView(APIView):
 class RetriveInstaUserData(APIView):
 
     def get(self, request, username):
-        from .tasks import scrape_instagram_profile
+        from .tasks import fetch_instagram_profile
 
-        task = scrape_instagram_profile.delay(username)
+        task = fetch_instagram_profile.delay(username)
         return Response(
             {"task_id": task.id, "status": "PENDING"},
             status=status.HTTP_202_ACCEPTED,

@@ -1,13 +1,12 @@
-import asyncio
 import os
 from decimal import Decimal
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import Mock, patch
 
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 from .models import Category, Payment, Sundari
-from .views import InstagramScraper
+from .views import InstagramGraphAPI
 
 
 class PaymentFlowTests(TestCase):
@@ -15,7 +14,7 @@ class PaymentFlowTests(TestCase):
         self.client = APIClient()
         self.category = Category.objects.create(relation="Premium")
 
-    def test_scraped_profile_image_url_can_exceed_500_characters(self):
+    def test_profile_image_url_can_exceed_500_characters(self):
         image_url = "https://cdn.instagram.com/profile?" + "token=" + ("a" * 520)
         sundari = Sundari(instagram_handle="testuser", category=self.category)
 
@@ -196,16 +195,16 @@ class PaymentFlowTests(TestCase):
         self.assertTrue(payment.paid)
         self.assertEqual(payment.razorpay_payment_id, "pay_123")
 
-    @patch("sundari.tasks.scrape_instagram_profile.delay")
-    def test_instagram_user_endpoint_starts_profile_task(self, mock_scraper):
-        mock_scraper.return_value.id = "task-123"
+    @patch("sundari.tasks.fetch_instagram_profile.delay")
+    def test_instagram_user_endpoint_starts_profile_task(self, mock_fetch):
+        mock_fetch.return_value.id = "task-123"
 
         response = self.client.get("/api/insta_user/testuser/")
 
         self.assertEqual(response.status_code, 202)
         self.assertEqual(response.data["task_id"], "task-123")
         self.assertEqual(response.data["status"], "PENDING")
-        mock_scraper.assert_called_once_with("testuser")
+        mock_fetch.assert_called_once_with("testuser")
 
     @patch("sundari.views.AsyncResult")
     def test_instagram_user_status_returns_profile(self, mock_result):
@@ -301,77 +300,52 @@ class PaymentFlowTests(TestCase):
         self.assertEqual(response.data["error"], "instagram_handle is required.")
 
 
-class InstagramScraperTests(TestCase):
-    def test_scrape_waits_for_profile_metadata(self):
-        page = Mock()
-        page.route = AsyncMock()
-        page.goto = AsyncMock(return_value=Mock(status=200))
-        page.wait_for_function = AsyncMock()
-        page.evaluate = AsyncMock(
-            return_value={
-                "title": "Test User (@testuser) - Instagram photos and videos",
-                "description": "1,200 followers, 300 following, 45 posts",
-                "image": "https://example.com/profile.jpg",
+class InstagramGraphAPITests(TestCase):
+    @patch("sundari.views.requests.get")
+    def test_fetch_profile_uses_graph_api(self, mock_get):
+        mock_response = Mock(status_code=200)
+        mock_response.json.return_value = {
+            "business_discovery": {
+                "username": "testuser",
+                "name": "Test User",
+                "followers_count": 1200,
+                "follows_count": 300,
+                "media_count": 45,
+                "biography": "Test profile",
+                "profile_picture_url": "https://example.com/profile.jpg",
             }
-        )
-        page.content = AsyncMock(return_value="")
+        }
+        mock_get.return_value = mock_response
 
-        context = Mock()
-        context.new_page = AsyncMock(return_value=page)
-        context.close = AsyncMock()
-        browser = Mock()
-        browser.new_context = AsyncMock(return_value=context)
-
-        scraper = InstagramScraper()
-        scraper.browser = browser
-
-        profile = asyncio.run(scraper.scrape("testuser"))
+        with self.settings(
+            INSTAGRAM_ACCESS_TOKEN="test-token",
+            INSTAGRAM_USER_ID="12345",
+        ):
+            profile = InstagramGraphAPI().fetch_profile("@testuser")
 
         self.assertEqual(profile["username"], "testuser")
-        self.assertEqual(profile["name"], "Test User")
-        page.wait_for_function.assert_awaited_once()
-        wait_args = page.wait_for_function.await_args
-        self.assertEqual(wait_args.kwargs["arg"], "testuser")
-        self.assertEqual(wait_args.kwargs["timeout"], 8_000)
+        self.assertEqual(profile["followers"], 1200)
+        self.assertEqual(profile["following"], 300)
+        self.assertEqual(profile["posts"], 45)
+        mock_get.assert_called_once()
+        self.assertIn("business_discovery.username(testuser)", mock_get.call_args.args[0])
 
-    def test_missing_page_metadata_is_not_reported_as_missing_account(self):
-        with self.assertRaisesRegex(RuntimeError, "did not provide profile metadata"):
-            InstagramScraper._parse_profile(
-                username="testuser",
-                url="https://www.instagram.com/testuser/",
-                data={
-                    "title": None,
-                    "document_title": "Instagram",
-                    "description": None,
-                    "image": None,
-                },
-                html="",
-            )
+    @patch("sundari.views.requests.get")
+    def test_fetch_profile_reports_api_error(self, mock_get):
+        mock_response = Mock(status_code=400)
+        mock_response.json.return_value = {
+            "error": {"message": "Invalid Instagram username"}
+        }
+        mock_get.return_value = mock_response
 
-    def test_extracts_profile_name_from_matching_embedded_html_data(self):
-        profile = InstagramScraper._parse_profile(
-            username="testuser",
-            url="https://www.instagram.com/testuser/",
-            data={
-                "title": None,
-                "document_title": "Instagram",
-                "description": None,
-                "image": None,
-            },
-            html='{"username":"testuser","full_name":"Test User",'
-            '"follower_count":1200,"following_count":300,'
-            '"all_media_count":45,"is_verified":true}',
-        )
+        with self.assertRaisesRegex(RuntimeError, "Invalid Instagram username"):
+            with self.settings(
+                INSTAGRAM_ACCESS_TOKEN="test-token",
+                INSTAGRAM_USER_ID="12345",
+            ):
+                InstagramGraphAPI().fetch_profile("missinguser")
 
-        self.assertEqual(profile["name"], "Test User")
-        self.assertEqual(profile["followers"], "1200")
-        self.assertTrue(profile["verified"])
-
-    def test_does_not_use_name_from_an_unrelated_profile(self):
-        with self.assertRaisesRegex(RuntimeError, "did not provide profile metadata"):
-            InstagramScraper._parse_profile(
-                username="testuser",
-                url="https://www.instagram.com/testuser/",
-                data={"title": None, "document_title": "Instagram"},
-                html='{"username":"otheruser","full_name":"Other User"}',
-            )
+    def test_fetch_profile_requires_configuration(self):
+        with self.settings(INSTAGRAM_ACCESS_TOKEN="", INSTAGRAM_USER_ID=""):
+            with self.assertRaisesRegex(RuntimeError, "INSTAGRAM_ACCESS_TOKEN"):
+                InstagramGraphAPI().fetch_profile("testuser")

@@ -45,6 +45,9 @@ secrets in a `VITE_` variable. Keep Razorpay secret credentials server-side.
 | `RAZORPAY_KEY_SECRET` | Backend | Server-side Razorpay secret |
 | `RAZORPAY_WEBHOOK_SECRET` | Backend | Razorpay webhook secret |
 | `REDIS_URL` | Backend/Celery | Redis broker and result-backend URL |
+| `INSTAGRAM_ACCESS_TOKEN` | Backend/Celery | Meta Graph API access token for Instagram business discovery |
+| `INSTAGRAM_USER_ID` | Backend/Celery | Instagram Professional account ID used as the discovery user |
+| `INSTAGRAM_API_VERSION` | Backend/Celery | Optional Graph API version; defaults to `v24.0` |
 
 Use Razorpay test keys for local development. Do not commit `.env` or real
 credentials.
@@ -60,7 +63,6 @@ install the backend packages:
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r myapp\requirements.txt
-python -m playwright install chromium
 ```
 
 ### 2. Prepare and run the backend
@@ -140,9 +142,8 @@ environment variables in the table above on that host. `DJANGO_ALLOWED_HOSTS`
 should contain the API hostname; `CORS_ALLOWED_ORIGINS` should contain the
 Vercel site origin, such as `https://your-site.vercel.app`.
 
-Install dependencies from `myapp/requirements.txt`, install Playwright's
-Chromium browser using `python -m playwright install chromium` (plus any system
-libraries required by the host), and run these once per deployment/database as
+Install dependencies from `myapp/requirements.txt`, configure the Instagram
+Graph API credentials above, and run these once per deployment/database as
 appropriate:
 
 ```sh
@@ -176,8 +177,8 @@ requirements: `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and
 `iad1` region; change that region in `myapp/vercel.json` to suit your
 deployment. Before starting Celery, the daemon applies pending Django
 migrations and loads the categories fixture only when the database has no
-categories. The Docker image installs Playwright Chromium for the profile
-scraping task.
+categories. The Docker image uses the Instagram Graph API and does not require
+a browser runtime.
 
 The `myapp/Procfile` remains useful on hosts that support Procfile-based
 processes; it is not used by Vercel.

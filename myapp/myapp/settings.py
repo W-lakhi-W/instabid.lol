@@ -49,6 +49,14 @@ RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID")
 RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET")
 RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET")
 
+INSTAGRAM_ACCESS_TOKEN = os.getenv("INSTAGRAM_ACCESS_TOKEN")
+INSTAGRAM_USER_ID = os.getenv("INSTAGRAM_USER_ID")
+INSTAGRAM_API_VERSION = os.getenv("INSTAGRAM_API_VERSION", "v24.0")
+INSTAGRAM_API_BASE_URL = os.getenv(
+    "INSTAGRAM_API_BASE_URL",
+    "https://graph.facebook.com",
+)
+
 REDIS_URL = os.getenv("REDIS_URL")
 if not DEBUG and not REDIS_URL:
     raise ImproperlyConfigured("REDIS_URL must be configured for production.")
