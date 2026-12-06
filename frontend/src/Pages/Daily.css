@@ -70,11 +70,17 @@
   transition:
     background 180ms ease,
     transform 180ms ease;
+  text-decoration: none;
 }
 
 .daily-account:hover {
   background: var(--color-btn-secondary-hover);
   transform: translateY(-1px);
+}
+
+.daily-account:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }
 
 .daily-rank {

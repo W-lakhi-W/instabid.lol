@@ -47,7 +47,7 @@ const categoryIcons = [
 
 const formatAmount = (amount) => {
   const value = Number(amount || 0);
-  return `$${Number.isFinite(value) ? value.toLocaleString("en-US") : 0}`;
+  return `₹${Number.isFinite(value) ? value.toLocaleString("en-IN") : 0}`;
 };
 
 const Categories = () => {

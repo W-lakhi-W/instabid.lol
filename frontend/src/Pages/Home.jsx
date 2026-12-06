@@ -12,6 +12,7 @@ import {
 } from "../Ui";
 import Payment from "../Components/Payment";
 import { getSundaris } from "../services/api";
+import { getInstagramProfileUrl } from "../services/instagram";
 import "./Home.css";
 import {
   BadgeCheck,
@@ -109,7 +110,7 @@ const Home = () => {
 
   const getPriceValue = (amount) => {
     const numericAmount = Number(amount || 0);
-    return `$${Number.isFinite(numericAmount) ? numericAmount : 0}`;
+    return `₹${Number.isFinite(numericAmount) ? numericAmount.toLocaleString("en-IN") : 0}`;
   };
 
   const getMainRank = (index) => (page - 1) * maxDisplayedAccounts + index + 1;
@@ -162,10 +163,6 @@ const Home = () => {
     setPage(nextPage);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
-  const getProfileUrl = (account) =>
-    account?.profile_url ||
-    `https://www.instagram.com/${account?.instagram_handle || ""}/`;
 
   return (
     <>
@@ -225,7 +222,7 @@ const Home = () => {
               </RoundButton>
 
               <div className="flex items-center gap-2">
-                <span>$</span>
+                <span>₹</span>
                 <input
                   type="number"
                   min="0"
@@ -600,21 +597,15 @@ const Home = () => {
             >
               Close
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() =>
-                window.open(
-                  getProfileUrl(selectedAccount),
-                  "_blank",
-                  "noopener,noreferrer",
-                )
-              }
-              rightIcon={<ExternalLink size={16} />}
-              className="rounded-full"
+            <a
+              href={getInstagramProfileUrl(selectedAccount)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ui-focus-ring inline-flex h-8 items-center justify-center gap-2 rounded-full border border-[var(--ui-primary)] bg-[var(--ui-primary)] px-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[var(--ui-primary-hover)]"
             >
+              <ExternalLink size={16} />
               Visit profile
-            </Button>
+            </a>
           </div>
         }
       >

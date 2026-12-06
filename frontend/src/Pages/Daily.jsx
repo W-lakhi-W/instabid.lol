@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { UserRound } from "lucide-react";
 import { getDailyRankings } from "../services/api";
+import { getInstagramProfileUrl } from "../services/instagram";
 import "./Daily.css";
 
 const PAGE_SIZE = 3;
@@ -16,7 +17,7 @@ const formatDate = (value) =>
 
 const formatAmount = (amount) => {
   const numericAmount = Number(amount || 0);
-  return `$${Number.isFinite(numericAmount) ? numericAmount.toLocaleString("en-US") : 0}`;
+  return `₹${Number.isFinite(numericAmount) ? numericAmount.toLocaleString("en-IN") : 0}`;
 };
 
 const formatTime = (value) => {
@@ -94,17 +95,13 @@ const Daily = () => {
                     ? day.accounts
                     : day.accounts.slice(0, 3)
                   ).map((account, index) => (
-                    <article
+                    <a
                       key={`${day.date}-${account.id}-${index}`}
+                      href={getInstagramProfileUrl(account)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Visit Instagram profile for @${account.instagram_handle}`}
                       className="daily-account"
-                      onClick={() =>
-                        window.open(
-                          account.profile_url ||
-                            `https://www.instagram.com/${account.instagram_handle}/`,
-                          "_blank",
-                          "noopener,noreferrer",
-                        )
-                      }
                     >
                       <span className="daily-rank">#{index + 1}</span>
                       <div className="daily-avatar">
@@ -136,7 +133,7 @@ const Daily = () => {
                       <strong className="daily-amount">
                         {formatAmount(account.amount)}
                       </strong>
-                    </article>
+                    </a>
                   ))}
                 </div>
                 {day.accounts.length > 3 ? (

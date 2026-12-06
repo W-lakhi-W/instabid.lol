@@ -40,23 +40,23 @@ const Rules = () => (
         <h2>How ranking works</h2>
         <ul>
           <li>
-            New listings are whole Indian Rupees, $10 minimum, $999,999 maximum,
-            $1 at a time. Ranks already on the board keep their amount until
+            New listings are whole Indian Rupees, ₹10 minimum, ₹999,999 maximum,
+            ₹1 at a time. Ranks already on the board keep their amount until
             they raise or get outranked.
           </li>
           <li>
-            Taking #1 costs at least $5 more than the current #1. Paying less
+            Taking #1 costs at least ₹5 more than the current #1. Paying less
             still puts you on the board at whatever rank that amount can take.
             Equal amounts stay in the order they were placed; the older listing
             keeps the higher rank.
           </li>
           <li>
-            Taking today&apos;s #1 costs at least $5 more than the most anyone
+            Taking today&apos;s #1 costs at least ₹5 more than the most anyone
             else spent since midnight UTC.
           </li>
           <li>
             Already on the list? Enter the same URL or @handle again and raise
-            your rank. The new amount must be at least $1 above your current
+            your rank. The new amount must be at least ₹1 above your current
             rank; checkout only charges the difference. Someone else cannot take
             your rank by paying that difference.
           </li>

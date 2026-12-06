@@ -13,7 +13,7 @@ const initialStats = [
 
 const formatAmount = (amount) => {
   const value = Number(amount || 0);
-  return Number.isFinite(value) ? `$${value.toLocaleString("en-US")}` : "-";
+  return Number.isFinite(value) ? `₹${value.toLocaleString("en-IN")}` : "-";
 };
 
 const About = () => {

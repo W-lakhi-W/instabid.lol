@@ -64,7 +64,7 @@ export default function Payment({
   const [termsAccepted, setTermsAccepted] = useState(false);
   const toast = useToast();
   const hasValidHandle = instagramHandle.trim().length >= 3;
-  const formattedAmount = `$${Number(amount || 0).toLocaleString("en-US")}`;
+  const formattedAmount = `₹${Number(amount || 0).toLocaleString("en-IN")}`;
 
   useEffect(() => {
     const mapped = categories.map((item) => {

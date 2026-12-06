@@ -24,6 +24,7 @@ import {
 import { Link } from "react-router-dom";
 import { Button, Input, Modal, Tooltip } from "../Ui";
 import { searchInstagramHandles } from "../services/api";
+import { getInstagramProfileUrl } from "../services/instagram";
 
 const defaultLinks = [
   { label: "Daily", href: "/daily" },
@@ -183,11 +184,8 @@ const Navbar = ({
 
   const getPriceValue = (amount) => {
     const numericAmount = Number(amount || 0);
-    return `$${Number.isFinite(numericAmount) ? numericAmount : 0}`;
+    return `₹${Number.isFinite(numericAmount) ? numericAmount.toLocaleString("en-IN") : 0}`;
   };
-
-  const getProfileUrl = (account) =>
-    `https://www.instagram.com/${account?.instagram_handle || ""}/`;
 
   return (
     <header className="relative z-30 text-[var(--color-text)]">
@@ -337,21 +335,15 @@ const Navbar = ({
             >
               Close
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() =>
-                window.open(
-                  getProfileUrl(selectedUser),
-                  "_blank",
-                  "noopener,noreferrer",
-                )
-              }
-              rightIcon={<ExternalLink size={16} />}
-              className="rounded-full"
+            <a
+              href={getInstagramProfileUrl(selectedUser)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ui-focus-ring inline-flex h-8 items-center justify-center gap-2 rounded-full border border-[var(--ui-primary)] bg-[var(--ui-primary)] px-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[var(--ui-primary-hover)]"
             >
+              <ExternalLink size={16} />
               Visit profile
-            </Button>
+            </a>
           </div>
         }
       >

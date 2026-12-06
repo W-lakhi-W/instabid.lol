@@ -114,7 +114,7 @@ export function HorizontalCard({
     const numericValue = Number(String(price).replace(/[^\d.]/g, ""));
     if (!Number.isFinite(numericValue)) return null;
 
-    return `$${numericValue + 1}`;
+    return `₹${(numericValue + 1).toLocaleString("en-IN")}`;
   })();
 
   const handleClaimClick = () => {
